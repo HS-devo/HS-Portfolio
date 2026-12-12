@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Incident Simulator: Roof Access</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f4f0;
+      color: #18181b;
+      user-select: none;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom subtle grid background for technical clipboard aesthetic */
+    .blueprint-bg {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    /* Hazard stripe bar */
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #facc15,
+        #facc15 10px,
+        #18181b 10px,
+        #18181b 20px
+      );
+    }
+    /* Custom scrollbar for site log */
+    .log-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .log-scroll::-webkit-scrollbar-track {
+      background: #e4e4e7;
+      border-radius: 4px;
+    }
+    .log-scroll::-webkit-scrollbar-thumb {
+      background: #a1a1aa;
+      border-radius: 4px;
+    }
+    @keyframes pulse-border {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { border-color: #b91c1c; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .inspector-alert {
+      animation: pulse-border 1.2s infinite;
+    }
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Top Hazard Header -->
+  <header class="bg-zinc-900 text-zinc-100 border-b-4 border-amber-400 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-400 text-zinc-950 flex items-center justify-center font-extrabold text-lg shadow-inner">
+          ⚠️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold tracking-tight text-base sm:text-lg text-white">
+              ZERO INCIDENT SIMULATOR
+            </h1>
+            <span class="text-[11px] mono uppercase px-2 py-0.5 rounded bg-zinc-800 text-amber-400 border border-zinc-700">
+              v2.4 • Roof Access
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400">
+            Corporate Goal: 0 Lost Time Injuries. Actual Goal: Survive until 4:30 PM without snapping.
+          </p>
+        </div>
+      </div>
+
+      <!-- Shift Telemetry Pills -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs mono">
+        <div class="bg-zinc-800 border border-zinc-700 px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <span class="text-zinc-400">SHIFT CLOCK:</span>
+          <span id="clockDisplay" class="font-bold text-amber-300">07:00 AM</span>
+        </div>
+        <div class="bg-zinc-800 border border-zinc-700 px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <span class="text-zinc-400">PPE REMINDERS:</span>
+          <span id="remindersDisplay" class="font-bold text-white">0</span>
+        </div>
+        <div class="bg-zinc-800 border border-zinc-700 px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <span class="text-zinc-400">NEAR-MISSES:</span>
+          <span id="nearMissDisplay" class="font-bold text-rose-400">0</span>
+        </div>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 px-3 py-1.5 rounded-lg text-zinc-200 transition cursor-pointer" title="Toggle Synthesized Audio">
+          🔊 SFX: ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Alert / OHSA Banner -->
+  <div id="eventBanner" class="hidden max-w-7xl w-full mx-auto px-4 mt-3">
+    <div id="eventBannerInner" class="rounded-xl border-2 p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3 shadow-md bg-amber-50 border-amber-500 text-zinc-900">
+      <div class="flex items-center gap-3">
+        <span id="eventIcon" class="text-2xl">🚨</span>
+        <div>
+          <div id="eventTitle" class="font-bold text-sm sm:text-base uppercase tracking-wide">OHSA OFFICER ON SITE</div>
+          <div id="eventDesc" class="text-xs sm:text-sm text-zinc-700">Inspector checking fall arrest compliance. Keep compliance ≥ 75% or issue a Stop-Work Order!</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 mono text-xs font-bold">
+        <span id="eventTimerBadge" class="px-2.5 py-1 rounded bg-zinc-900 text-amber-400">10.0s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 flex-grow">
+
+    <!-- LEFT COLUMN: Live 2D Animated Site Canvas + Status Readouts (7 cols on lg) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- Visual Simulation Card -->
+      <div class="bg-white rounded-2xl border border-zinc-300 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 bg-zinc-100 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-700">Site Cam #01 — North Elevation Ladder</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs mono">
+            <span id="anchorBadge" class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-semibold">
+              ✖ ANCHOR UNSET
+            </span>
+            <span id="harnessBadge" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold">
+              ✔ HARNESS CLIPPED
+            </span>
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Container -->
+        <div id="canvasWrapper" class="relative w-full h-[330px] sm:h-[400px] bg-sky-100 overflow-hidden">
+          <canvas id="siteCanvas" class="w-full h-full block"></canvas>
+
+          <!-- Floating Speech Bubble Overlay -->
+          <div id="workerSpeech" class="hidden absolute top-4 left-4 max-w-[240px] bg-white/95 backdrop-blur border-2 border-zinc-800 rounded-xl px-3 py-2 shadow-lg text-xs font-medium text-zinc-900 pointer-events-none transition-all">
+            <div class="text-[10px] mono font-bold text-zinc-500 uppercase mb-0.5">Dave (Roofer)</div>
+            <div id="workerSpeechText">"It'll only take two seconds!"</div>
+          </div>
+
+          <!-- Status Pill Overlay Bottom Left -->
+          <div class="absolute bottom-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
+            <span id="jsaActivePill" class="hidden px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] mono font-bold shadow">
+              📋 JSA ACTIVE (Decay -75%)
+            </span>
+            <span id="stopWorkPill" class="hidden px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] mono font-bold shadow">
+              🛑 STOP-WORK ORDER
+            </span>
+            <span id="hidingPill" class="hidden px-2.5 py-1 rounded-lg bg-zinc-800 text-amber-300 text-[11px] mono font-bold shadow">
+              🛻 HIDING IN TRUCK
+            </span>
+          </div>
+        </div>
+
+        <!-- Roof Access Progress Bar -->
+        <div class="p-4 bg-zinc-50 border-t border-zinc-200">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-700">
+              Roof Access Progress (Safe Eave Transition)
+            </span>
+            <span id="progressText" class="mono text-sm font-extrabold text-zinc-900">0.0%</span>
+          </div>
+          <div class="w-full h-4 bg-zinc-200 rounded-full overflow-hidden border border-zinc-300 relative">
+            <!-- 50% Anchor Threshold Marker -->
+            <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-zinc-900/50 z-10" title="50% Height: Anchor & Lifeline Required"></div>
+            <div id="progressBar" class="h-full bg-emerald-600 transition-all duration-150 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-zinc-500 mt-1 mono">
+            <span>0% Ground</span>
+            <span>50% Anchor Required</span>
+            <span>100% Roof Deck (Need ≥70% Compliance)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Site Activity & Internal Monologue Log -->
+      <div class="bg-white rounded-2xl border border-zinc-300 shadow-sm p-4 flex flex-col flex-grow min-h-[190px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-2">
+            <span>📋</span> Site Activity & Safety Officer Internal Monologue
+          </h2>
+          <span class="text-[11px] mono text-zinc-400">LIVE FEED</span>
+        </div>
+        <div id="logContainer" class="log-scroll flex-grow overflow-y-auto max-h-[180px] space-y-1.5 pr-1 text-xs mono">
+          <!-- Log entries injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Telemetry Meters & Control Deck (5 cols on lg) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Core Meters Card -->
+      <div class="bg-white rounded-2xl border border-zinc-300 shadow-sm p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-200 pb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-700">Live Site Telemetry</h2>
+          <div class="mono text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+            BUDGET: $<span id="budgetText">150</span> <span id="budgetRateText" class="text-[10px] text-emerald-600">(+$5/s)</span>
+          </div>
+        </div>
+
+        <!-- Meter 1: Worker Compliance -->
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label class="text-xs font-bold text-zinc-800">Worker PPE Compliance</label>
+            <span id="complianceText" class="mono text-sm font-extrabold text-emerald-600">85%</span>
+          </div>
+          <div class="w-full h-3.5 bg-zinc-200 rounded-full overflow-hidden border border-zinc-300 relative">
+            <div class="absolute top-0 bottom-0 left-[70%] w-0.5 bg-zinc-900/40 z-10" title="70% Safe Threshold"></div>
+            <div id="complianceBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 85%"></div>
+          </div>
+          <p id="complianceHint" class="text-[11px] text-zinc-500 mt-1">
+            Below 60%: Dave unclips his harness. Below 70% at roof: Near-miss fall.
+          </p>
+        </div>
+
+        <!-- Meter 2: Safety Coordinator Burnout -->
+        <div>
+          <div class="flex justify-between items-baseline mb-1">
+            <label class="text-xs font-bold text-zinc-800">Safety Coordinator Burnout</label>
+            <span id="burnoutText" class="mono text-sm font-extrabold text-amber-600">10%</span>
+          </div>
+          <div class="w-full h-3.5 bg-zinc-200 rounded-full overflow-hidden border border-zinc-300">
+            <div id="burnoutBar" class="h-full bg-amber-500 transition-all duration-150" style="width: 10%"></div>
+          </div>
+          <p class="text-[11px] text-zinc-500 mt-1">
+            At 100%: You throw your clipboard into the dumpster and quit.
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons Deck -->
+      <div class="bg-white rounded-2xl border border-zinc-300 shadow-sm p-4 flex-grow flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-zinc-200 pb-2 mb-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-700">OHS Interventions</h2>
+            <span class="text-[11px] text-zinc-400">Spend budget to prevent tragedy</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <!-- Action 1: Remind -->
+            <button id="btnRemind" onclick="actionRemind()" class="w-full text-left p-3 rounded-xl border-2 border-zinc-800 bg-amber-400 hover:bg-amber-300 disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm text-zinc-950">📣 "Please Put Your Harness On"</span>
+                <span class="mono text-xs font-extrabold px-2 py-0.5 rounded bg-zinc-900 text-amber-300">$5</span>
+              </div>
+              <div class="text-xs text-zinc-900 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-medium">
+                <span>+6% Compliance</span>
+                <span>+2.5% Climb (if clipped)</span>
+                <span class="text-rose-900">+2% Burnout</span>
+              </div>
+            </button>
+
+            <!-- Action 2: Fill Out JSA -->
+            <button id="btnJSA" onclick="actionJSA()" class="w-full text-left p-3 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-zinc-900">📋 Fill Out Job Safety Analysis (JSA)</span>
+                <span class="mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-800 text-white">$25</span>
+              </div>
+              <div class="text-xs text-zinc-600 mt-1 flex flex-wrap gap-x-3">
+                <span class="text-emerald-700 font-medium">+12% Compliance</span>
+                <span class="text-blue-700 font-medium">-75% Decay (10s)</span>
+                <span class="text-rose-600">+6% Burnout</span>
+              </div>
+            </button>
+
+            <!-- Action 3: Coffee & Donuts -->
+            <button id="btnCoffee" onclick="actionCoffee()" class="w-full text-left p-3 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-zinc-900">🍩 Bring Coffee & Box of Donuts</span>
+                <span class="mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-800 text-white">$35</span>
+              </div>
+              <div class="text-xs text-zinc-600 mt-1 flex flex-wrap gap-x-3">
+                <span class="text-emerald-700 font-medium">+18% Compliance</span>
+                <span class="text-emerald-700 font-medium">-12% Burnout</span>
+              </div>
+            </button>
+
+            <!-- Action 4: Set Up Anchor -->
+            <button id="btnAnchor" onclick="actionAnchor()" class="w-full text-left p-3 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span id="btnAnchorTitle" class="font-bold text-sm text-zinc-900">⚓ Install Roof Anchor & Lifeline</span>
+                <span id="btnAnchorCost" class="mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-800 text-white">$50</span>
+              </div>
+              <div id="btnAnchorDesc" class="text-xs text-zinc-600 mt-1">
+                Required before passing 50% ladder height & satisfies OHSA tie-off rules.
+              </div>
+            </button>
+
+            <!-- Two-column secondary controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <!-- Action 5: Stop-Work Order -->
+              <button id="btnStopWork" onclick="actionStopWork()" class="text-left p-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-rose-950">🛑 Stop-Work Order</span>
+                  <span class="mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-900 text-white">$20</span>
+                </div>
+                <div class="text-[11px] text-rose-800 mt-1 leading-tight">
+                  Halts climb (5s), stops ladder wobble, blocks OHSA fine. -5% Compliance.
+                </div>
+              </button>
+
+              <!-- Action 6: Hide in Truck -->
+              <button id="btnTruck" onclick="actionHideTruck()" class="text-left p-2.5 rounded-xl border border-zinc-300 bg-zinc-100 hover:bg-zinc-200 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-zinc-900">🛻 Hide in Truck</span>
+                  <span id="btnTruckBadge" class="mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-zinc-700 text-white">$0</span>
+                </div>
+                <div class="text-[11px] text-zinc-600 mt-1 leading-tight">
+                  -15% Burnout over 4s, but Compliance decays 2x faster while away.
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-zinc-200 flex items-center justify-between text-[11px] text-zinc-500">
+          <span>Satire • No actual roofers were harmed.</span>
+          <button onclick="resetGame()" class="underline hover:text-zinc-900 font-medium cursor-pointer">Reset Shift</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- End-of-Shift Summary Modal (Victory or Burnout Loss) -->
+  <div id="endModal" class="hidden fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border-2 border-zinc-900 max-w-md w-full p-6 shadow-2xl">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mono uppercase mb-3 bg-emerald-100 text-emerald-900">
+        SHIFT COMPLETE
+      </div>
+      <h2 id="endTitle" class="text-2xl font-extrabold text-zinc-950 tracking-tight mb-2">
+        Zero Incidents Achieved!
+      </h2>
+      <p id="endBody" class="text-sm text-zinc-600 mb-4 leading-relaxed">
+        Against all odds, Dave reached the roof deck with his fall arrest harness properly clipped to an engineered anchor. Corporate has rewarded you with a lukewarm email.
+      </p>
+
+      <!-- Stats Box -->
+      <div class="bg-zinc-100 rounded-xl p-3.5 border border-zinc-200 mono text-xs space-y-2 mb-5">
+        <div class="flex justify-between">
+          <span class="text-zinc-500">Shift Duration:</span>
+          <span id="statTime" class="font-bold text-zinc-900">01m 24s</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-500">"Put Your Harness On" Count:</span>
+          <span id="statReminders" class="font-bold text-zinc-900">24 times</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-500">Near-Miss Paperwork Incidents:</span>
+          <span id="statNearMiss" class="font-bold text-zinc-900">1</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-500">Remaining Safety Budget:</span>
+          <span id="statBudget" class="font-bold text-zinc-900">$45</span>
+        </div>
+      </div>
+
+      <button onclick="resetGame()" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 font-extrabold text-sm tracking-wide uppercase transition cursor-pointer shadow">
+        Start Next Shift
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ZERO INCIDENT SIMULATOR: ROOF ACCESS
+     * Single-file satirical incremental/simulation game.
+     */
+
+    // --- Synthesized Web Audio API Sound Effects (Zero external URLs) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.12, vol = 0.08, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {
+        // Ignore audio errors if blocked by browser autoplay policy
+      }
+    }
+
+    function sfxClick() { playTone(520, 'triangle', 0.08, 0.07); }
+    function sfxGood() {
+      playTone(587.33, 'sine', 0.1, 0.08, 0);
+      playTone(880, 'sine', 0.16, 0.08, 0.08);
+    }
+    function sfxWarning() {
+      playTone(220, 'sawtooth', 0.18, 0.08, 0);
+      playTone(185, 'sawtooth', 0.22, 0.08, 0.15);
+    }
+    function sfxSiren() {
+      playTone(660, 'square', 0.18, 0.06, 0);
+      playTone(440, 'square', 0.18, 0.06, 0.18);
+      playTone(660, 'square', 0.18, 0.06, 0.36);
+    }
+    function sfxCrash() {
+      playTone(130, 'sawtooth', 0.35, 0.12, 0);
+      playTone(85, 'square', 0.45, 0.12, 0.1);
+    }
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        playTone(f, 'triangle', 0.2, 0.09, i * 0.1);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+      if (soundEnabled) sfxClick();
+    }
+
+    // --- Game State ---
+    const state = {
+      running: true,
+      elapsedSeconds: 0,
+      progress: 0,           // 0 to 100% ladder climb
+      compliance: 85,        // 0 to 100%
+      burnout: 10,           // 0 to 100%
+      budget: 150,           // Dollars
+      baseBudgetRate: 5,     // +$5/sec
+      remindersCount: 0,
+      nearMissCount: 0,
+      anchorInstalled: false,
+
+      // Timers & Status Effects (in seconds)
+      jsaTimer: 0,
+      stopWorkTimer: 0,
+      hidingTimer: 0,
+      truckCooldown: 0,
+      budgetFreezeTimer: 0,
+      windGustTimer: 0,
+      speechTimer: 0,
+
+      // Active Random Event
+      activeEvent: null,     // { type, title, desc, timer, maxTimer, resolved }
+      nextEventCountdown: 9,
+
+      // Visual animation states
+      climbCycle: 0,
+      ladderWobble: 0,
+      inspectorX: -80,       // Offscreen left
+      crashPileAnim: 0,      // Visual puff when falling onto paperwork pile
+      lastTick: performance.now()
+    };
+
+    // --- Logging Helper ---
+    function addLog(msg, tone = 'neutral') {
+      const container = document.getElementById('logContainer');
+      const entry = document.createElement('div');
+      const mins = Math.floor(state.elapsedSeconds / 60);
+      const secs = Math.floor(state.elapsedSeconds % 60);
+      const stamp = `${String(7 + Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      let colorClass = 'text-zinc-700';
+      if (tone === 'good') colorClass = 'text-emerald-700 font-semibold';
+      if (tone === 'warn') colorClass = 'text-amber-700 font-semibold';
+      if (tone === 'bad') colorClass = 'text-rose-700 font-bold';
+      if (tone === 'thought') colorClass = 'text-zinc-500 italic';
+
+      entry.className = `${colorClass} leading-snug border-b border-zinc-100 pb-1`;
+      entry.innerHTML = `<span class="text-zinc-400">[${stamp}]</span> ${msg}`;
+      container.prepend(entry);
+
+      // Keep max 45 entries
+      while (container.children.length > 45) {
+        container.removeChild(container.lastChild);
+      }
+    }
+
+    function showWorkerSpeech(text, duration = 3.5) {
+      const box = document.getElementById('workerSpeech');
+      document.getElementById('workerSpeechText').textContent = `"${text}"`;
+      box.classList.remove('hidden');
+      state.speechTimer = duration;
+    }
+
+    // --- Core Actions ---
+    function actionRemind() {
+      if (!state.running || state.budget < 5) return;
+      state.budget -= 5;
+      state.remindersCount++;
+      state.compliance = Math.min(100, state.compliance + 6);
+      state.burnout = Math.min(100, state.burnout + 2);
+
+      // Only climbs efficiently if compliant
+      if (state.stopWorkTimer <= 0) {
+        if (state.compliance >= 60) {
+          state.progress = Math.min(100, state.progress + 2.5);
+          state.climbCycle += 1.2;
+        } else {
+          state.progress = Math.min(100, state.progress + 1.0);
+          state.ladderWobble = 1.0;
+        }
+      }
+
+      sfxClick();
+
+      const lines = [
+        "You yell: 'Dave, clip the dorsal D-ring!' Dave nods without looking.",
+        "Reminded crew that gravity is not a corporate policy.",
+        "You point at the harness. Dave points at his watch.",
+        "Repeated the exact same toolbox talk from 7:05 AM.",
+        "You ask nicely. Then you ask with your 'supervisor voice'."
+      ];
+      if (state.remindersCount % 3 === 1) {
+        addLog(lines[Math.floor(Math.random() * lines.length)], 'neutral');
+      }
+      checkThresholdTriggers();
+      updateUI();
+    }
+
+    function actionJSA() {
+      if (!state.running || state.budget < 25) return;
+      state.budget -= 25;
+      state.compliance = Math.min(100, state.compliance + 12);
+      state.burnout = Math.min(100, state.burnout + 6);
+      state.jsaTimer = 10;
+      sfxGood();
+      addLog("Completed 4-page Job Safety Analysis. Everyone initialed the wrong box, but decay slowed by 75%.", 'good');
+      updateUI();
+    }
+
+    function actionCoffee() {
+      if (!state.running || state.budget < 35) return;
+      state.budget -= 35;
+      state.compliance = Math.min(100, state.compliance + 18);
+      state.burnout = Math.max(0, state.burnout - 12);
+      sfxGood();
+      showWorkerSpeech("Ooh, Boston Cream! Yeah boss, strapping in right now.", 3.5);
+      addLog("Deployed lukewarm coffee & glazed donuts. Morale and PPE compliance briefly achieved.", 'good');
+      updateUI();
+    }
+
+    function actionAnchor() {
+      if (!state.running || state.anchorInstalled || state.budget < 50) return;
+      state.budget -= 50;
+      state.anchorInstalled = true;
+      state.compliance = Math.min(100, state.compliance + 8);
+      sfxGood();
+      addLog("Engineered roof anchor & vertical lifeline secured. Fall arrest system is now legally valid.", 'good');
+      updateUI();
+    }
+
+    function actionStopWork() {
+      if (!state.running || state.budget < 20) return;
+      state.budget -= 20;
+      state.stopWorkTimer = 5.0;
+      state.ladderWobble = 0;
+      state.windGustTimer = 0;
+      state.compliance = Math.max(0, state.compliance - 5);
+      state.burnout = Math.max(0, state.burnout - 5);
+      sfxWarning();
+
+      if (state.activeEvent && state.activeEvent.type === 'OHSA' && !state.activeEvent.resolved) {
+        state.activeEvent.resolved = true;
+        addLog("🛑 STOP-WORK ORDER ISSUED! OHSA Inspector nods approvingly at your proactive hazard control. Citation avoided!", 'good');
+        clearEventBanner();
+      } else {
+        addLog("🛑 Issued Stop-Work Order. Work halted for 5s. Crew sighs loudly.", 'warn');
+      }
+      updateUI();
+    }
+
+    function actionHideTruck() {
+      if (!state.running || state.truckCooldown > 0) return;
+      state.hidingTimer = 4.0;
+      state.truckCooldown = 12.0;
+      sfxClick();
+      addLog("🛻 You sit in your F-150 with the AC blasting, staring blankly at the dashboard.", 'thought');
+      updateUI();
+    }
+
+    // --- Near-Miss / Fall Incident Handler ---
+    function triggerNearMiss(reason) {
+      state.nearMissCount++;
+      state.progress = 0;
+      state.burnout = Math.min(100, state.burnout + 18);
+      state.compliance = Math.min(100, Math.max(45, state.compliance));
+      state.crashPileAnim = 1.0;
+      state.ladderWobble = 1.5;
+      sfxCrash();
+      showWorkerSpeech("I'm okay! The giant stack of unread JSA binders broke my fall!", 4.5);
+      addLog(`💥 NEAR-MISS INCIDENT: ${reason} Dave tumbled onto the emergency pile of OSHA paperwork! Progress reset to 0%, Burnout +18%.`, 'bad');
+    }
+
+    // --- Check Height & Completion Rules ---
+    function checkThresholdTriggers() {
+      if (!state.running) return;
+
+      // Passing 50% without anchor installed
+      if (state.progress > 52 && !state.anchorInstalled) {
+        triggerNearMiss("Climbed past 50% height with no roof anchor or lifeline installed!");
+        return;
+      }
+
+      // Reaching 100% Roof Deck
+      if (state.progress >= 100) {
+        const harnessClipped = state.compliance >= 60;
+        if (harnessClipped && state.compliance >= 70 && state.anchorInstalled) {
+          endGame(true);
+        } else {
+          triggerNearMiss("Reached roof eave unclipped / below 70% compliance! Slipped off the gutter!");
+        }
+      }
+    }
+
+    // --- Random Events System ---
+    const RANDOM_EVENTS = [
+      {
+        type: 'OHSA',
+        icon: '🕵️‍♂️',
+        title: 'OHSA INSPECTOR ARRIVED ON SITE!',
+        desc: '10s inspection! Keep Compliance ≥ 75% (with Anchor if >30% high) OR hit Stop-Work Order to avoid a $100 fine!',
+        duration: 10,
+        onStart: () => {
+          sfxSiren();
+          state.inspectorX = -40;
+          addLog("🚨 OHSA Compliance Officer spotted walking onto the driveway with a digital camera!", 'bad');
+        }
+      },
+      {
+        type: 'VETERAN',
+        icon: '👴',
+        title: '"I\'VE DONE THIS FOR 20 YEARS!"',
+        desc: 'Dave insists harnesses are a scam invented by Big Nylon. Compliance -15%, Burnout +8%.',
+        duration: 4,
+        onStart: () => {
+          sfxWarning();
+          state.compliance = Math.max(0, state.compliance - 15);
+          state.burnout = Math.min(100, state.burnout + 8);
+          showWorkerSpeech("I've been roofing since before you were born, kid!", 4);
+          addLog("⚠️ Dave pulled the '20 Years Experience' card. Compliance -15%, Burnout +8%.", 'warn');
+        }
+      },
+      {
+        type: 'TWO_SECONDS',
+        icon: '⏱️',
+        title: '"IT\'LL ONLY TAKE TWO SECONDS!"',
+        desc: 'Dave sprints up 14% of the ladder unclipped to grab his tape measure! Compliance -20%.',
+        duration: 4,
+        onStart: () => {
+          sfxWarning();
+          state.compliance = Math.max(0, state.compliance - 20);
+          if (state.stopWorkTimer <= 0) {
+            state.progress = Math.min(99, state.progress + 14);
+            state.climbCycle += 3;
+          }
+          showWorkerSpeech("Relax! My tape measure is right on the flashing!", 4);
+          addLog("⚠️ 'Only takes two seconds!' Dave bolted up the ladder unclipped (+14% height, -20% compliance).", 'warn');
+          checkThresholdTriggers();
+        }
+      },
+      {
+        type: 'FOGGY_GLASSES',
+        icon: '🥽',
+        title: '"MY SAFETY GLASSES ARE FOGGING UP"',
+        desc: 'Dave removes half his PPE to wipe his brow. Compliance -10%.',
+        duration: 3.5,
+        onStart: () => {
+          sfxWarning();
+          state.compliance = Math.max(0, state.compliance - 10);
+          showWorkerSpeech("Can't see a thing in these Z87s.", 3.5);
+          addLog("⚠️ Safety glasses fogged up; Dave started taking off gear (-10% Compliance).", 'warn');
+        }
+      },
+      {
+        type: 'WIND_GUST',
+        icon: '💨',
+        title: 'SUDDEN WIND GUST ADVISORY',
+        desc: '25 mph crosswind shaking the aluminum extension ladder! Keep Compliance ≥ 65% or JSA active!',
+        duration: 6,
+        onStart: () => {
+          sfxWarning();
+          state.windGustTimer = 6.0;
+          state.ladderWobble = 1.4;
+          addLog("💨 Strong crosswind shaking the extension ladder! Keep compliance high or halt work.", 'warn');
+        }
+      },
+      {
+        type: 'MANAGEMENT',
+        icon: '💼',
+        title: 'MANAGEMENT CALLS: "WHY THE DELAY?"',
+        desc: 'Project Manager asks why roof access isn\'t done yet. Burnout +12%, Budget refill frozen for 6s.',
+        duration: 6,
+        onStart: () => {
+          sfxWarning();
+          state.burnout = Math.min(100, state.burnout + 12);
+          state.budgetFreezeTimer = 6.0;
+          addLog("💼 Operations Manager called asking if 'safety is slowing down production'. Burnout +12%, Budget frozen 6s.", 'bad');
+        }
+      }
+    ];
+
+    function triggerRandomEvent() {
+      const template = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+      state.activeEvent = {
+        type: template.type,
+        title: template.title,
+        desc: template.desc,
+        timer: template.duration,
+        maxTimer: template.duration,
+        resolved: false
+      };
+
+      const banner = document.getElementById('eventBanner');
+      const inner = document.getElementById('eventBannerInner');
+      document.getElementById('eventIcon').textContent = template.icon;
+      document.getElementById('eventTitle').textContent = template.title;
+      document.getElementById('eventDesc').textContent = template.desc;
+
+      if (template.type === 'OHSA') {
+        inner.className = 'rounded-xl border-2 p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3 shadow-md bg-rose-50 border-rose-600 text-zinc-900 inspector-alert';
+      } else {
+        inner.className = 'rounded-xl border-2 p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3 shadow-md bg-amber-50 border-amber-500 text-zinc-900';
+      }
+
+      banner.classList.remove('hidden');
+      template.onStart();
+    }
+
+    function clearEventBanner() {
+      document.getElementById('eventBanner').classList.add('hidden');
+      state.activeEvent = null;
+    }
+
+    // --- Main Simulation Tick ---
+    function updateSimulation(dt) {
+      if (!state.running) return;
+
+      state.elapsedSeconds += dt;
+
+      // 1. Budget Passive Refill
+      if (state.budgetFreezeTimer > 0) {
+        state.budgetFreezeTimer = Math.max(0, state.budgetFreezeTimer - dt);
+      } else {
+        state.budget += state.baseBudgetRate * dt;
+      }
+
+      // 2. Cooldowns & Active Buff Timers
+      if (state.jsaTimer > 0) state.jsaTimer = Math.max(0, state.jsaTimer - dt);
+      if (state.stopWorkTimer > 0) state.stopWorkTimer = Math.max(0, state.stopWorkTimer - dt);
+      if (state.truckCooldown > 0) state.truckCooldown = Math.max(0, state.truckCooldown - dt);
+      if (state.windGustTimer > 0) state.windGustTimer = Math.max(0, state.windGustTimer - dt);
+      if (state.crashPileAnim > 0) state.crashPileAnim = Math.max(0, state.crashPileAnim - dt * 0.7);
+      if (state.ladderWobble > 0 && state.windGustTimer <= 0 && state.compliance >= 60) {
+        state.ladderWobble = Math.max(0, state.ladderWobble - dt * 0.8);
+      }
+
+      if (state.speechTimer > 0) {
+        state.speechTimer -= dt;
+        if (state.speechTimer <= 0) {
+          document.getElementById('workerSpeech').classList.add('hidden');
+        }
+      }
+
+      // 3. Compliance Decay
+      let decayRate = 3.2; // Base decay per second
+      if (state.jsaTimer > 0) decayRate *= 0.25;
+      if (state.hidingTimer > 0) decayRate *= 2.0;
+      state.compliance = Math.max(0, state.compliance - decayRate * dt);
+
+      // 4. Burnout Progression
+      if (state.hidingTimer > 0) {
+        state.hidingTimer = Math.max(0, state.hidingTimer - dt);
+        state.burnout = Math.max(0, state.burnout - (15 / 4) * dt);
+      } else {
+        let burnoutRate = 0.85;
+        if (state.compliance < 60) burnoutRate += 1.4; // Stressful watching unclipped worker
+        state.burnout = Math.min(100, state.burnout + burnoutRate * dt);
+      }
+
+      // 5. Passive Ladder Climbing (Worker climbs steadily unless Stop-Work is active)
+      if (state.stopWorkTimer <= 0) {
+        const climbSpeed = state.compliance >= 60 ? 1.45 : 1.9; // Unclipped workers rush dangerously
+        state.progress = Math.min(100, state.progress + climbSpeed * dt);
+        state.climbCycle += climbSpeed * dt * 0.45;
+      }
+
+      // 6. Wind Gust Hazard Check
+      if (state.windGustTimer > 0 && state.stopWorkTimer <= 0) {
+        state.ladderWobble = 1.4;
+        if (state.compliance < 65 && state.jsaTimer <= 0 && Math.random() < 0.35 * dt) {
+          triggerNearMiss("Wind gust caught the ladder while Dave was unclipped and rushing!");
+        }
+      }
+
+      // 7. Active Event Timer & OHSA Resolution
+      if (state.activeEvent) {
+        state.activeEvent.timer -= dt;
+        document.getElementById('eventTimerBadge').textContent = `${Math.max(0, state.activeEvent.timer).toFixed(1)}s`;
+
+        if (state.activeEvent.type === 'OHSA') {
+          // Inspector walks onto site
+          state.inspectorX = Math.min(115, state.inspectorX + 95 * dt);
+
+          if (state.activeEvent.timer <= 0 && !state.activeEvent.resolved) {
+            state.activeEvent.resolved = true;
+            const compliantNow = state.compliance >= 75 && (state.progress <= 30 || state.anchorInstalled);
+            if (compliantNow || state.stopWorkTimer > 0) {
+              sfxGood();
+              addLog("🕵️‍♂️ OHSA Inspector reviewed your tie-off setup and left without issuing a citation. Miracle.", 'good');
+            } else {
+              sfxCrash();
+              state.budget = Math.max(0, state.budget - 100);
+              state.burnout = Math.min(100, state.burnout + 25);
+              addLog("💸 OHSA CITATION ISSUED! Violation of Fall Protection Standard. -$100 Budget fine, +25% Burnout!", 'bad');
+            }
+            clearEventBanner();
+          }
+        } else if (state.activeEvent.timer <= 0) {
+          clearEventBanner();
+        }
+      } else {
+        // Inspector walks offscreen when no OHSA event
+        state.inspectorX = Math.max(-80, state.inspectorX - 110 * dt);
+
+        state.nextEventCountdown -= dt;
+        if (state.nextEventCountdown <= 0) {
+          triggerRandomEvent();
+          state.nextEventCountdown = 13 + Math.random() * 6;
+        }
+      }
+
+      // 8. Check Win/Loss Conditions
+      checkThresholdTriggers();
+      if (state.burnout >= 100) {
+        endGame(false);
+      }
+    }
+
+    // --- End Game Modal ---
+    function endGame(won) {
+      state.running = false;
+      clearEventBanner();
+      const modal = document.getElementById('endModal');
+      const badge = document.getElementById('endBadge');
+      const title = document.getElementById('endTitle');
+      const body = document.getElementById('endBody');
+
+      const mins = Math.floor(state.elapsedSeconds / 60);
+      const secs = Math.floor(state.elapsedSeconds % 60);
+      document.getElementById('statTime').textContent = `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+      document.getElementById('statReminders').textContent = `${state.remindersCount} times`;
+      document.getElementById('statNearMiss').textContent = `${state.nearMissCount}`;
+      document.getElementById('statBudget').textContent = `$${Math.floor(state.budget)}`;
+
+      if (won) {
+        sfxWin();
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mono uppercase mb-3 bg-emerald-100 text-emerald-900';
+        badge.textContent = 'ZERO INCIDENTS ACHIEVED';
+        title.textContent = 'Dave Made It Onto the Roof!';
+        body.textContent = 'Against all statistical probabilities, the worker reached the roof deck with a full-body harness clipped to an engineered lifeline. Upper management has already forgotten your name.';
+      } else {
+        sfxCrash();
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mono uppercase mb-3 bg-rose-100 text-rose-900';
+        badge.textContent = '100% COORDINATOR BURNOUT';
+        title.textContent = 'You Threw Your Clipboard in the Dumpster';
+        body.textContent = 'After explaining what a dorsal D-ring is for the hundredth time, you calmly handed your hard hat to a squirrel and walked off the jobsite.';
+      }
+
+      modal.classList.remove('hidden');
+      updateUI();
+    }
+
+    function resetGame() {
+      state.running = true;
+      state.elapsedSeconds = 0;
+      state.progress = 0;
+      state.compliance = 85;
+      state.burnout = 10;
+      state.budget = 150;
+      state.remindersCount = 0;
+      state.nearMissCount = 0;
+      state.anchorInstalled = false;
+      state.jsaTimer = 0;
+      state.stopWorkTimer = 0;
+      state.hidingTimer = 0;
+      state.truckCooldown = 0;
+      state.budgetFreezeTimer = 0;
+      state.windGustTimer = 0;
+      state.speechTimer = 0;
+      state.activeEvent = null;
+      state.nextEventCountdown = 8;
+      state.climbCycle = 0;
+      state.ladderWobble = 0;
+      state.inspectorX = -80;
+      state.crashPileAnim = 0;
+
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('workerSpeech').classList.add('hidden');
+      clearEventBanner();
+      document.getElementById('logContainer').innerHTML = '';
+      addLog("07:00 AM — Shift started. Roofer 'Dave' is eyeing the 28-foot extension ladder.", 'neutral');
+      addLog("Internal Monologue: Just get him up the ladder with a harness clipped in. How hard could it be?", 'thought');
+      updateUI();
+    }
+
+    // --- UI Telemetry Sync ---
+    function updateUI() {
+      // Shift clock (starts 07:00 AM, 1 real sec = 2 shift mins)
+      const totalShiftMins = Math.floor(state.elapsedSeconds * 2);
+      const hr24 = (7 + Math.floor(totalShiftMins / 60)) % 24;
+      const min = totalShiftMins % 60;
+      const ampm = hr24 >= 12 ? 'PM' : 'AM';
+      const hr12 = hr24 % 12 === 0 ? 12 : hr24 % 12;
+      document.getElementById('clockDisplay').textContent = `${String(hr12).padStart(2, '0')}:${String(min).padStart(2, '0')} ${ampm}`;
+
+      document.getElementById('remindersDisplay').textContent = state.remindersCount;
+      document.getElementById('nearMissDisplay').textContent = state.nearMissCount;
+
+      // Progress
+      document.getElementById('progressText').textContent = `${state.progress.toFixed(1)}%`;
+      document.getElementById('progressBar').style.width = `${state.progress}%`;
+
+      // Compliance
+      const comp = Math.round(state.compliance);
+      const compText = document.getElementById('complianceText');
+      const compBar = document.getElementById('complianceBar');
+      compText.textContent = `${comp}%`;
+      compBar.style.width = `${comp}%`;
+
+      const harnessClipped = state.compliance >= 60;
+      const harnessBadge = document.getElementById('harnessBadge');
+      if (harnessClipped) {
+        compText.className = 'mono text-sm font-extrabold text-emerald-600';
+        compBar.className = 'h-full bg-emerald-500 transition-all duration-150';
+        harnessBadge.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold';
+        harnessBadge.textContent = '✔ HARNESS CLIPPED';
+      } else {
+        compText.className = 'mono text-sm font-extrabold text-rose-600';
+        compBar.className = 'h-full bg-rose-500 transition-all duration-150';
+        harnessBadge.className = 'px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-semibold animate-pulse';
+        harnessBadge.textContent = '✖ HARNESS UNCLIPPED';
+      }
+
+      // Anchor Badge
+      const anchorBadge = document.getElementById('anchorBadge');
+      if (state.anchorInstalled) {
+        anchorBadge.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold';
+        anchorBadge.textContent = '⚓ ANCHOR SET';
+      } else {
+        anchorBadge.className = 'px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-semibold';
+        anchorBadge.textContent = '✖ ANCHOR UNSET';
+      }
+
+      // Burnout
+      const burn = Math.round(state.burnout);
+      const burnText = document.getElementById('burnoutText');
+      const burnBar = document.getElementById('burnoutBar');
+      burnText.textContent = `${burn}%`;
+      burnBar.style.width = `${burn}%`;
+      if (burn < 50) {
+        burnText.className = 'mono text-sm font-extrabold text-amber-600';
+        burnBar.className = 'h-full bg-amber-500 transition-all duration-150';
+      } else {
+        burnText.className = 'mono text-sm font-extrabold text-rose-600';
+        burnBar.className = 'h-full bg-rose-600 transition-all duration-150';
+      }
+
+      // Budget
+      document.getElementById('budgetText').textContent = Math.floor(state.budget);
+      document.getElementById('budgetRateText').textContent = state.budgetFreezeTimer > 0 ? '(FROZEN)' : '(+$5/s)';
+
+      // Status Pills
+      document.getElementById('jsaActivePill').classList.toggle('hidden', state.jsaTimer <= 0);
+      document.getElementById('stopWorkPill').classList.toggle('hidden', state.stopWorkTimer <= 0);
+      document.getElementById('hidingPill').classList.toggle('hidden', state.hidingTimer <= 0);
+
+      // Button States
+      document.getElementById('btnRemind').disabled = !state.running || state.budget < 5;
+      document.getElementById('btnJSA').disabled = !state.running || state.budget < 25;
+      document.getElementById('btnCoffee').disabled = !state.running || state.budget < 35;
+      document.getElementById('btnStopWork').disabled = !state.running || state.budget < 20;
+
+      const btnAnchor = document.getElementById('btnAnchor');
+      if (state.anchorInstalled) {
+        btnAnchor.disabled = true;
+        document.getElementById('btnAnchorTitle').textContent = '✅ Roof Anchor & Lifeline Installed';
+        document.getElementById('btnAnchorCost').textContent = 'SET';
+      } else {
+        btnAnchor.disabled = !state.running || state.budget < 50;
+        document.getElementById('btnAnchorTitle').textContent = '⚓ Install Roof Anchor & Lifeline';
+        document.getElementById('btnAnchorCost').textContent = '$50';
+      }
+
+      const btnTruck = document.getElementById('btnTruck');
+      const truckBadge = document.getElementById('btnTruckBadge');
+      if (state.truckCooldown > 0) {
+        btnTruck.disabled = true;
+        truckBadge.textContent = `${Math.ceil(state.truckCooldown)}s`;
+      } else {
+        btnTruck.disabled = !state.running;
+        truckBadge.textContent = '$0';
+      }
+    }
+
+    // --- 2D Canvas Rendering (House, Ladder, Animated Worker, Lifeline, Inspector, Paperwork Pile) ---
+    const canvas = document.getElementById('siteCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = wrapper.clientWidth * dpr;
+      canvas.height = wrapper.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawScene(now) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0, '#bae6fd');
+      skyGrad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Decorative Clouds
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      const cloudOffset = (state.elapsedSeconds * 8) % (w + 160);
+      drawCloud(ctx, cloudOffset - 80, 45, 0.9);
+      drawCloud(ctx, ((cloudOffset + w * 0.5) % (w + 160)) - 80, 75, 0.65);
+
+      // Ground / Lawn & Driveway
+      const groundY = h - 38;
+      ctx.fillStyle = '#4d7c0f';
+      ctx.fillRect(0, groundY, w, 38);
+      ctx.fillStyle = '#71717a';
+      ctx.fillRect(0, groundY + 6, w * 0.58, 32); // Concrete walkway
+
+      // Two-Story Residential House (Right Side)
+      const houseW = Math.min(250, w * 0.44);
+      const houseH = Math.min(220, h * 0.62);
+      const houseX = w - houseW - 24;
+      const houseY = groundY - houseH;
+
+      // House Siding
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.fillRect(houseX, houseY, houseW, houseH);
+      ctx.strokeRect(houseX, houseY, houseW, houseH);
+
+      // Horizontal Siding Lines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let sy = houseY + 14; sy < groundY; sy += 14) {
+        ctx.beginPath();
+        ctx.moveTo(houseX + 2, sy);
+        ctx.lineTo(houseX + houseW - 2, sy);
+        ctx.stroke();
+      }
+
+      // Windows
+      drawWindow(ctx, houseX + houseW * 0.22, houseY + 32, 34, 42);
+      drawWindow(ctx, houseX + houseW * 0.62, houseY + 32, 34, 42);
+      drawWindow(ctx, houseX + houseW * 0.22, houseY + 115, 34, 42);
+      // Front Door
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(houseX + houseW * 0.62, groundY - 58, 34, 58);
+      ctx.strokeStyle = '#1e293b';
+      ctx.strokeRect(houseX + houseW * 0.62, groundY - 58, 34, 58);
+
+      // Sloped Roof
+      const roofPeakX = houseX + houseW * 0.5;
+      const roofPeakY = Math.max(22, houseY - 72);
+      ctx.beginPath();
+      ctx.moveTo(houseX - 18, houseY);
+      ctx.lineTo(roofPeakX, roofPeakY);
+      ctx.lineTo(houseX + houseW + 14, houseY);
+      ctx.closePath();
+      ctx.fillStyle = '#334155';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Gutter / Eave Target Zone
+      const eaveX = houseX - 14;
+      const eaveY = houseY;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(eaveX - 4, eaveY - 4, 12, 8);
+
+      // Roof Anchor & Vertical Lifeline (if installed)
+      const anchorX = roofPeakX - 24;
+      const anchorY = roofPeakY + 18;
+      if (state.anchorInstalled) {
+        // Anchor bracket
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(anchorX, anchorY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lifeline rope hanging down near ladder
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.moveTo(anchorX, anchorY);
+        ctx.lineTo(eaveX - 10, eaveY);
+        ctx.lineTo(eaveX - 75, groundY - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Giant Inflatable Pile of Unread OSHA Paperwork at Base (Safety Cushion)
+      const pileX = eaveX - 128;
+      const pileY = groundY - 22;
+      const bounce = state.crashPileAnim > 0 ? Math.sin(state.crashPileAnim * 18) * 6 : 0;
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(pileX, pileY + bounce, 36, 18, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 8px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('JSA PILE', pileX, groundY - 6);
+
+      // Extension Ladder leaning against Eave
+      const ladderBaseX = eaveX - 88;
+      const ladderBaseY = groundY;
+      const ladderTopX = eaveX - 4;
+      const ladderTopY = eaveY - 14;
+
+      // Wobble calculation
+      const isUnclipped = state.compliance < 60;
+      const wobbleAmp = (state.ladderWobble > 0 || isUnclipped)
+        ? Math.sin(now * 0.035) * (state.windGustTimer > 0 ? 7 : 3.5)
+        : 0;
+
+      ctx.save();
+      // Draw Ladder Rails
+      const railOffset = 13;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3.5;
+
+      // Left Rail
+      ctx.beginPath();
+      ctx.moveTo(ladderBaseX - railOffset, ladderBaseY);
+      ctx.lineTo(ladderTopX - railOffset + wobbleAmp, ladderTopY);
+      ctx.stroke();
+
+      // Right Rail
+      ctx.beginPath();
+      ctx.moveTo(ladderBaseX + railOffset, ladderBaseY);
+      ctx.lineTo(ladderTopX + railOffset + wobbleAmp, ladderTopY);
+      ctx.stroke();
+
+      // Ladder Rungs
+      const numRungs = 14;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#94a3b8';
+      for (let i = 1; i <= numRungs; i++) {
+        const t = i / (numRungs + 1);
+        const rx = ladderBaseX + (ladderTopX + wobbleAmp - ladderBaseX) * t;
+        const ry = ladderBaseY + (ladderTopY - ladderBaseY) * t;
+        ctx.beginPath();
+        ctx.moveTo(rx - railOffset + 1, ry);
+        ctx.lineTo(rx + railOffset - 1, ry);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // --- Animated Worker ("Dave") Climbing Ladder ---
+      const climbT = Math.min(1, Math.max(0, state.progress / 100));
+      const workerX = ladderBaseX + (ladderTopX + wobbleAmp - ladderBaseX) * climbT - 6;
+      const workerY = ladderBaseY + (ladderTopY + 12 - ladderBaseY) * climbT;
+      drawWorker(ctx, workerX, workerY, !isUnclipped, state.anchorInstalled, anchorX, anchorY, eaveX, eaveY);
+
+      // --- OHSA Inspector Character (if on site) ---
+      if (state.inspectorX > -60) {
+        drawInspector(ctx, state.inspectorX, groundY);
+      }
+
+      // Wind lines visual if Wind Gust active
+      if (state.windGustTimer > 0) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const wy = 70 + i * 55;
+          const wx = ((now * 0.35 + i * 110) % (w + 100)) - 80;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(wx + 55, wy);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawCloud(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(16, -5, 22, 0, Math.PI * 2);
+      ctx.arc(36, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWindow(ctx, x, y, w, h) {
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y);
+      ctx.lineTo(x + w / 2, y + h);
+      ctx.moveTo(x, y + h / 2);
+      ctx.lineTo(x + w, y + h / 2);
+      ctx.stroke();
+    }
+
+    function drawWorker(ctx, x, y, hasHarness, hasAnchor, anchorX, anchorY, eaveX, eaveY) {
+      const limbSwing = state.stopWorkTimer > 0 ? 0 : Math.sin(state.climbCycle * 6) * 5;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Legs (Jeans)
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      // Left leg
+      ctx.beginPath();
+      ctx.moveTo(-3, -18);
+      ctx.lineTo(-5, -4 + limbSwing);
+      ctx.stroke();
+      // Right leg
+      ctx.beginPath();
+      ctx.moveTo(4, -18);
+      ctx.lineTo(6, -4 - limbSwing);
+      ctx.stroke();
+
+      // Torso (High-Vis Lime/Yellow Safety Vest)
+      ctx.fillStyle = '#bef264';
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-7, -38, 15, 21);
+      ctx.strokeRect(-7, -38, 15, 21);
+
+      // Silver Reflective Strips on Vest
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-7, -28, 15, 3);
+
+      // Fall Arrest Harness Straps (if compliant)
+      if (hasHarness) {
+        ctx.strokeStyle = '#ea580c'; // Bright safety orange webbing
+        ctx.lineWidth = 2.5;
+        // Shoulder & leg straps
+        ctx.beginPath();
+        ctx.moveTo(-4, -38);
+        ctx.lineTo(-4, -15);
+        ctx.moveTo(5, -38);
+        ctx.lineTo(5, -15);
+        ctx.moveTo(-7, -23);
+        ctx.lineTo(8, -23);
+        ctx.stroke();
+
+        // Lanyard connected to lifeline if anchor installed
+        if (hasAnchor) {
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-6, -32);
+          ctx.quadraticCurveTo(-18, -28, -14, -40);
+          ctx.stroke();
+        }
+      } else {
+        // Warning exclamation floating above worker when unclipped
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠️ UNCLIPPED!', 0, -56);
+      }
+
+      // Arms reaching for rungs
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(6, -34);
+      ctx.lineTo(14, -42 - limbSwing);
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(1, -44, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hard Hat (Yellow)
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(1, -46, 7.5, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      // Hard hat brim
+      ctx.beginPath();
+      ctx.moveTo(-7, -46);
+      ctx.lineTo(11, -46);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawInspector(ctx, x, groundY) {
+      ctx.save();
+      ctx.translate(x, groundY);
+
+      // Suit trousers
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-4, -20);
+      ctx.lineTo(-4, -2);
+      ctx.moveTo(4, -20);
+      ctx.lineTo(4, -2);
+      ctx.stroke();
+
+      // Charcoal Blazer
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(-8, -42, 16, 23);
+
+      // Clipboard in hand
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(7, -34, 8, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(8, -32, 6, 8);
+
+      // Head & White Hard Hat
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(0, -48, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -50, 7.5, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tag
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 9px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('OHSA', 0, -62);
+
+      ctx.restore();
+    }
+
+    // --- Main Animation & Game Loop ---
+    function gameLoop(now) {
+      const dt = Math.min(0.1, (now - state.lastTick) / 1000);
+      state.lastTick = now;
+
+      updateSimulation(dt);
+      updateUI();
+      drawScene(now);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      resetGame();
+      state.lastTick = performance.now();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

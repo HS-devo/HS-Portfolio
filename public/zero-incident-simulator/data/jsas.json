@@ -1,0 +1,86 @@
+[
+  {
+    "code": "JSA-104",
+    "title": "Daily Job Safety Analysis (JSA)",
+    "subtitle": "Mandatory sign-off before the crew looks at another rung.",
+    "items": [
+      "Confirmed gravity is still pointing down",
+      "Crew promised no ladder parkour",
+      "Unread JSA crash pile fluffed"
+    ],
+    "rewardCompliance": 10,
+    "rewardBudget": 12
+  },
+  {
+    "code": "INSP-22",
+    "title": "Extension Ladder Inspection",
+    "subtitle": "Official 3-second visual compliance check.",
+    "items": [
+      "Counted rungs (most are still attached)",
+      "Ladder feet not resting on donuts",
+      "Squinted to verify 4:1 angle"
+    ],
+    "rewardCompliance": 12,
+    "rewardBudget": 10
+  },
+  {
+    "code": "PPE-09",
+    "title": "Fall Arrest Harness Audit",
+    "subtitle": "Corporate requires proof everyone owns a harness.",
+    "items": [
+      "D-ring is on the back, not front",
+      "Leg straps tighter than flip-flops",
+      "Monster can holstered safely"
+    ],
+    "rewardCompliance": 11,
+    "rewardBudget": 14
+  },
+  {
+    "code": "FORM 301-B",
+    "title": "Near-Miss Incident Packet",
+    "subtitle": "Initial here to certify nobody saw anything.",
+    "items": [
+      "Logged as \"Routine Gravity Event\"",
+      "Blamed unexpected wind gust",
+      "Filed in triplicate for HR"
+    ],
+    "rewardCompliance": 9,
+    "rewardBudget": 16
+  },
+  {
+    "code": "OSHA-88",
+    "title": "Surprise Site Safety Audit",
+    "subtitle": "Verify the site looks compliant from the street.",
+    "items": [
+      "Hard hats visible from curb",
+      "Traffic cones arranged artfully",
+      "Coffee cups disguised as PPE"
+    ],
+    "rewardCompliance": 14,
+    "rewardBudget": 15
+  },
+  {
+    "code": "WIND-17",
+    "title": "High-Wind Roof Clearance",
+    "subtitle": "Sign to confirm nobody is using a tarp as a parachute.",
+    "items": [
+      "Checked anemometer (wet finger in air)",
+      "Tied down stray clipboards",
+      "Warned crew against aerodynamic stunts"
+    ],
+    "rewardCompliance": 12,
+    "rewardBudget": 13
+  },
+  {
+    "code": "HR-402",
+    "title": "Multi-Ladder Traffic Plan",
+    "subtitle": "Ensure climbers do not high-five across ladders.",
+    "items": [
+      "Maintained 3-foot rung spacing",
+      "Assigned each climber their own ladder",
+      "No racing to the roof deck"
+    ],
+    "rewardCompliance": 13,
+    "rewardBudget": 15
+  }
+]

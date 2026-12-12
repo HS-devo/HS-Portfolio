@@ -1,0 +1,69 @@
+{
+  "stunts": [
+    {
+      "kind": "MONSTER",
+      "label": "HOLD MY MONSTER!",
+      "bubble": "Watch me climb one-handed!",
+      "penalty": 20,
+      "climbBoost": 6
+    },
+    {
+      "kind": "UNCLIP",
+      "label": "NO HARNESS!",
+      "bubble": "It'll take 2 seconds!",
+      "penalty": 24,
+      "climbBoost": 8
+    },
+    {
+      "kind": "FLIPFLOPS",
+      "label": "FLIP-FLOP GRIP!",
+      "bubble": "Boots are way too hot!",
+      "penalty": 18,
+      "climbBoost": 4
+    },
+    {
+      "kind": "OPT-OUT",
+      "label": "RULES DON'T APPLY TO ME",
+      "bubble": "I REJECT YOUR LAWS!",
+      "penalty": 17,
+      "climbBoost": 4
+    },
+    {
+      "kind": "PARKOUR",
+      "label": "SKIPPING RUNGS!",
+      "bubble": "Roof parkour!",
+      "penalty": 21,
+      "climbBoost": 9
+    }
+  ],
+  "coordinatorQuips": [
+    "Three points of contact, crew!",
+    "Gravity isn't a corporate policy!",
+    "Thats just a near miss!",
+    "Please do not make me file a 501-C.",
+    "Is that a Monster in your harness?!",
+    "Yep....Its all pensionable time!",
+    "HR says yelling counts as coaching.",
+    "Deep breaths. Just till 4:30 PM."
+  ],
+  "deskQuips": [
+    "Stamp, initial, repeat...",
+    "The answer is always C!",
+    "Clearing the inbox for cash!",
+    "Paper cuts are an OSHA recordable.",
+    "Almost at zero sheets..."
+  ],
+  "caughtQuips": [
+    "FINE, clipping in!",
+    "Okay mom, jeez!",
+    "Fun police arrived.",
+    "My bad, boss!",
+    "Worth a shot..."
+  ],
+  "fallQuips": [
+    "The unread JSAs broke my fall!",
+    "Totally meant to do that!",
+    "Good thing paperwork is thick!",
+    "10/10 landing!"
+  ]
+}

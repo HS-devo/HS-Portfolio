@@ -42,6 +42,15 @@ const portfolioItems = [
     className: 'border-t-4 border-t-[var(--accent-orange)]',
     content: (
       <ul className="list-disc pl-4 space-y-2">
+        <li>
+          <a
+            href="#zero-incident-simulator"
+            className="text-[var(--accent-orange)] hover:underline font-semibold inline-flex items-center gap-1"
+          >
+            Zero-Incident Simulator <span aria-hidden="true">↗</span>
+          </a>
+          {' '}— Interactive workplace safety arcade simulation
+        </li>
         <li>Accidents data analysis system for Amusement rides</li>
         <li>Microbial Fuel Cell research</li>
         <li>Magnetorheological Fluids study</li>
@@ -176,6 +185,28 @@ export default function App() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
+  const [isSimulatorPage, setIsSimulatorPage] = useState(
+    typeof window !== 'undefined' && window.location.hash === '#zero-incident-simulator'
+  );
+
+  // Sync simulator hash route
+  useEffect(() => {
+    const handleHashChange = () => {
+      setIsSimulatorPage(window.location.hash === '#zero-incident-simulator');
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (!isSimulatorPage) return;
+    e.preventDefault();
+    window.location.hash = sectionId;
+    setIsSimulatorPage(false);
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    });
+  };
 
   // Sync window width for responsive calculation
   useEffect(() => {
@@ -240,20 +271,46 @@ export default function App() {
 
   const trackX = (windowWidth / 2) - (activeIndex * 232 + (isExpanded ? expandedWidth / 2 : 100));
 
+  const navHeader = (
+    <nav className="fixed top-0 left-0 right-0 z-[120] h-16 flex items-center justify-between px-6 md:px-12 pointer-events-none">
+      <div className="flex items-center gap-4 pointer-events-auto">
+        <a
+          href="#about"
+          onClick={(e) => handleNavClick(e, 'about')}
+          className="h-10 px-3 bg-black text-[var(--crane-yellow)] border-4 border-[var(--voxel-shadow)] flex items-center justify-center font-bold shadow-[4px_4px_0px_0px_var(--voxel-shadow)] whitespace-nowrap"
+        >
+          Hassan S
+        </a>
+      </div>
+
+      <div className="flex gap-6 text-sm font-mono uppercase tracking-widest pointer-events-auto bg-black/60 backdrop-blur-sm px-4 py-2 border border-white/10">
+        <a href="#about" onClick={(e) => handleNavClick(e, 'about')} className="hover:text-[var(--accent-orange)] transition-colors">About</a>
+        <a href="#portfolio" onClick={(e) => handleNavClick(e, 'portfolio')} className="hover:text-[var(--accent-orange)] transition-colors">Portfolio</a>
+        <a href="#contact" onClick={(e) => handleNavClick(e, 'contact')} className="hover:text-[var(--accent-orange)] transition-colors">Contact</a>
+      </div>
+    </nav>
+  );
+
+  if (isSimulatorPage) {
+    return (
+      <div className="h-screen w-screen bg-[var(--bg)] text-[var(--text-main)] flex flex-col overflow-hidden">
+        {navHeader}
+        <main className="flex-1 pt-16 w-full h-full">
+          <iframe
+            src={`${import.meta.env.BASE_URL}zero-incident-simulator/index.html`}
+            title="Zero-Incident Simulator"
+            className="w-full h-full border-0 bg-zinc-950"
+            allow="autoplay"
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-main)] selection:bg-[var(--accent-orange)] selection:text-black overflow-x-hidden">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-[120] h-16 flex items-center justify-between px-6 md:px-12 pointer-events-none">
-        <div className="flex items-center gap-4 pointer-events-auto">
-          <div className="h-10 px-3 bg-black text-[var(--crane-yellow)] border-4 border-[var(--voxel-shadow)] flex items-center justify-center font-bold shadow-[4px_4px_0px_0px_var(--voxel-shadow)] whitespace-nowrap">Hassan S</div>
-        </div>
-        
-        <div className="flex gap-6 text-sm font-mono uppercase tracking-widest pointer-events-auto bg-black/60 backdrop-blur-sm px-4 py-2 border border-white/10">
-          <a href="#about" className="hover:text-[var(--accent-orange)] transition-colors">About</a>
-          <a href="#portfolio" className="hover:text-[var(--accent-orange)] transition-colors">Portfolio</a>
-          <a href="#contact" className="hover:text-[var(--accent-orange)] transition-colors">Contact</a>
-        </div>
-      </nav>
+      {navHeader}
 
       {/* Hero Section */}
       <header className="min-h-screen flex flex-col justify-center px-6 md:px-12 pt-20 pb-12 relative overflow-hidden" id="about">
