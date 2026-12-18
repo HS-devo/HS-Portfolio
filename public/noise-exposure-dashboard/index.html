@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OHS Noise Exposure Analytics &amp; Predictive Modeling Suite</title>
+  <meta name="description" content="Interactive Occupational Health &amp; Safety (OHS) noise exposure analytics, spreadsheet automation pipeline, and auditable predictive exposure modeling built on NIOSH HHE data.">
+  <script>
+    if (new URLSearchParams(window.location.search).get("embed") === "1") {
+      document.documentElement.classList.add("embed-mode");
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="svg-tooltip" class="svg-tooltip" role="status" aria-live="polite" hidden></div>
+
+  <header class="hero-header" id="site-header">
+    <div class="container hero-inner">
+      <div class="hero-badge-row">
+        <span class="badge badge-teal">NIOSH HHE Public Dataset</span>
+        <span class="badge badge-navy">CRISP-DM Automated Pipeline</span>
+        <span class="badge badge-outline">Offline-Ready Static App</span>
+      </div>
+      <h1>Occupational Noise Exposure Analytics &amp; Predictive Modeling</h1>
+      <p class="hero-subtitle">
+        Replacing fragmented manual dosimetry spreadsheets with an automated OHS ingestion pipeline,
+        real-time hazard exploration, and auditable tree-based exposure estimation against NIOSH REL (85 dBA)
+        and OSHA PEL (90 dBA) thresholds.
+      </p>
+    </div>
+  </header>
+
+  <nav class="tab-nav-wrapper" aria-label="Dashboard Sections">
+    <div class="container tab-nav-inner">
+      <div class="tab-list" role="tablist" aria-label="OHS Dashboard Views">
+        <button class="tab-btn active" role="tab" id="btn-tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+          <span class="tab-num">1</span>
+          <span class="tab-label">OHS Overview &amp; Pipeline</span>
+        </button>
+        <button class="tab-btn" role="tab" id="btn-tab-explorer" aria-selected="false" aria-controls="panel-explorer" data-tab="explorer">
+          <span class="tab-num">2</span>
+          <span class="tab-label">Exposure Risk Explorer</span>
+        </button>
+        <button class="tab-btn" role="tab" id="btn-tab-predictor" aria-selected="false" aria-controls="panel-predictor" data-tab="predictor">
+          <span class="tab-num">3</span>
+          <span class="tab-label">Predictive Estimator &amp; Path</span>
+        </button>
+        <button class="tab-btn" role="tab" id="btn-tab-validation" aria-selected="false" aria-controls="panel-validation" data-tab="validation">
+          <span class="tab-num">4</span>
+          <span class="tab-label">Model Validation &amp; Explainability</span>
+        </button>
+      </div>
+      <div class="header-meta-pill" id="data-status-pill" aria-live="polite">
+        Loading dataset&hellip;
+      </div>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <div class="audience-bar" role="region" aria-label="Team View Switcher">
+      <div class="audience-bar-left">
+        <span class="audience-label">Perspective Lens:</span>
+        <div class="audience-pills" role="group" aria-label="Select dashboard perspective">
+          <button type="button" class="audience-pill active" data-lens="all">All Views</button>
+          <button type="button" class="audience-pill" data-lens="ohs">Safety &amp; OHS Team (Insights &amp; Action)</button>
+          <button type="button" class="audience-pill" data-lens="ds">Data Science Team (Pipeline, Stats &amp; Evals)</button>
+        </div>
+      </div>
+      <span class="audience-hint" id="audience-hint-text">Click any chart bar, compliance tier, or table row to drill down.</span>
+    </div>
+
+    <div id="status-banner" class="status-banner" role="alert" hidden></div>
+
+    <!-- TAB 1: OHS OVERVIEW & AUTOMATION PIPELINE -->
+    <section id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="btn-tab-overview">
+      <div class="section-header">
+        <div>
+          <h2>OHS Overview &amp; Spreadsheet-Replacement Pipeline</h2>
+          <p class="section-desc">
+            Automated reconciliation of multi-sheet Health Hazard Evaluation (HHE) workbooks into a single
+            validated analytical cohort, eliminating manual VLOOKUPs and ad-hoc filtering.
+          </p>
+        </div>
+        <div class="threshold-legend">
+          <span class="legend-chip chip-safe"><i class="dot dot-safe"></i> Safe (&lt;85 dBA)</span>
+          <span class="legend-chip chip-warning"><i class="dot dot-warning"></i> Warning (85&ndash;89.9 dBA)</span>
+          <span class="legend-chip chip-danger"><i class="dot dot-danger"></i> Danger (&ge;90 dBA)</span>
+        </div>
+      </div>
+
+      <!-- Pipeline Funnel -->
+      <article class="card">
+        <div class="card-header">
+          <h3>Automated Data Reconciliation Funnel (Zero Manual Steps)</h3>
+          <span class="card-tag">Ingestion &rarr; Deduplication &rarr; Join &rarr; Validation</span>
+        </div>
+        <div id="pipeline-funnel-container" class="funnel-grid"></div>
+      </article>
+
+      <!-- KPI Strip -->
+      <div id="overview-kpis" class="kpi-grid"></div>
+
+      <!-- Compliance Tiers + Histogram Grid -->
+      <div class="grid-two-asymmetric">
+        <article class="card">
+          <div class="card-header">
+            <h3>Personal TWA Distribution vs. Regulatory Limits</h3>
+            <span class="card-tag" id="hist-meta-tag">n = 1,479</span>
+          </div>
+          <p class="card-subtext">
+            Hover over bars to inspect bin counts, workforce share, and compliance tier. Dashed lines mark
+            <strong>NIOSH REL (85 dBA)</strong> and <strong>OSHA PEL (90 dBA)</strong>.
+          </p>
+          <div id="overview-histogram" class="chart-container"></div>
+          <div id="overview-boxplot-strip" class="boxplot-summary-strip"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>3-Tier OHS Compliance Breakdown</h3>
+            <span class="card-tag">Click a Tier to Drill Down</span>
+          </div>
+          <p class="card-subtext">
+            Maps continuous personal dosimetry (<code>NIOSH REL dBA</code>) into immediate hearing-conservation action bands. Click any tier below for a live sector &amp; role breakdown.
+          </p>
+          <div id="compliance-tier-container" class="tier-stack-container"></div>
+          <div class="outlier-callout" id="outlier-callout"></div>
+        </article>
+      </div>
+
+      <!-- Interactive Tier Drill-Down Drawer -->
+      <article class="card drilldown-card" id="tier-drilldown-panel" hidden>
+        <div class="card-header">
+          <h3 id="tier-drilldown-title">Tier Drill-Down</h3>
+          <div class="drilldown-actions">
+            <button type="button" id="btn-tier-to-explorer" class="btn btn-secondary btn-sm">Open in Risk Explorer &rarr;</button>
+            <button type="button" id="btn-close-tier-drilldown" class="btn btn-outline-dark btn-sm">Close</button>
+          </div>
+        </div>
+        <div id="tier-drilldown-body"></div>
+      </article>
+
+      <!-- OHS Plain-Language Domain Primer -->
+      <article class="card ohs-primer-card" id="ohs-primer-card">
+        <div class="card-header">
+          <h3>OHS Acoustic Primer: Turning Decibels into Actionable Decisions</h3>
+          <span class="card-tag">For Safety &amp; Industrial Hygiene Teams</span>
+        </div>
+        <div class="primer-grid">
+          <div class="primer-item">
+            <strong>Why +3 dBA Doubles the Risk</strong>
+            <p>A-weighted decibels (<code>dBA</code>) mirror human ear sensitivity on a logarithmic scale. Every <strong>+3 dBA</strong> increase represents a <strong>doubling of sound energy</strong>—cutting safe exposure time in half (85 dBA for 8 hrs, 88 dBA for 4 hrs, 91 dBA for 2 hrs).</p>
+          </div>
+          <div class="primer-item">
+            <strong>NIOSH REL (85 dBA) vs. OSHA PEL (90 dBA)</strong>
+            <p>The <strong>NIOSH REL (85 dBA, 3 dB exchange)</strong> is the health-protective threshold for Hearing Conservation Program (HCP) enrollment. Exposures at or above <strong>90 dBA (OSHA PEL)</strong> require immediate engineering or administrative controls.</p>
+          </div>
+          <div class="primer-item">
+            <strong>Why Pre-Sampling Prediction Matters</strong>
+            <p>Personal dosimeters are expensive and cannot be placed on every worker. Predicting exposure risk from job title, industry, activity, and noise pattern lets safety teams target physical dosimetry where it matters most.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: EXPOSURE RISK EXPLORER -->
+    <section id="panel-explorer" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-explorer" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Exposure Risk Explorer</h2>
+          <p class="section-desc">
+            Filter personal dosimetry measurements across industry sectors, NAICS codes, noise characteristics,
+            and specific job titles or tasks to isolate high-priority sampling targets.
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter Controls -->
+      <article class="card filter-card">
+        <div class="filter-grid">
+          <div class="form-group">
+            <label for="filter-nora">NORA Sector</label>
+            <select id="filter-nora">
+              <option value="">All Sectors</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-naics">NAICS Code</label>
+            <select id="filter-naics">
+              <option value="">All NAICS Codes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-noise-type">Noise Type (C / IMP / I)</label>
+            <select id="filter-noise-type">
+              <option value="">All Noise Types</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-tier">Compliance Tier</label>
+            <select id="filter-tier">
+              <option value="">All Tiers</option>
+              <option value="Safe">Safe (&lt;85 dBA)</option>
+              <option value="Warning">Warning (85–89.9 dBA)</option>
+              <option value="Danger">Danger (&ge;90 dBA)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-search">Search Job Title or Activity</label>
+            <input type="search" id="filter-search" placeholder="e.g. screener, saw, grinder, press...">
+          </div>
+          <div class="form-group filter-action-group">
+            <button type="button" id="btn-reset-filters" class="btn btn-secondary">Reset Filters</button>
+          </div>
+        </div>
+        <div id="explorer-drilldown-bar" class="drilldown-breadcrumbs" hidden></div>
+      </article>
+
+      <!-- Filtered KPIs -->
+      <div id="explorer-kpis" class="kpi-grid"></div>
+
+      <!-- Sector & Noise Type Risk Charts -->
+      <div class="grid-two-equal">
+        <article class="card">
+          <div class="card-header">
+            <h3>Exceedance Rate (&ge;85 dBA) by NORA Sector</h3>
+            <span class="card-tag">Sorted by Risk %</span>
+          </div>
+          <div id="explorer-sector-chart" class="chart-container"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Exposure Profile by Noise Type</h3>
+            <span class="card-tag">Continuous / Intermittent / Impact</span>
+          </div>
+          <div id="explorer-noise-type-chart" class="chart-container"></div>
+        </article>
+      </div>
+
+      <!-- High-Risk Job & Activity Summary Table -->
+      <article class="card">
+        <div class="card-header">
+          <h3>Job Title &amp; Activity Risk Summary</h3>
+          <span class="card-tag" id="explorer-table-count">0 groups</span>
+        </div>
+        <p class="card-subtext">
+          Aggregated by Job Title, Noise-Generating Activity, and NAICS Code within the active filter selection.
+          Sorted by exceedance rate (&ge;85 dBA) and mean dBA. <strong>Click any row</strong> to drill into sample details or send to the Predictive Estimator.
+        </p>
+        <div id="role-drilldown-card" class="role-drilldown-box" hidden></div>
+        <div class="table-responsive">
+          <table class="data-table" id="explorer-table">
+            <thead>
+              <tr>
+                <th>Job Title</th>
+                <th>Noise-Generating Activity</th>
+                <th>NAICS</th>
+                <th class="num">Samples</th>
+                <th class="num">Mean dBA</th>
+                <th class="num">Max dBA</th>
+                <th class="num">&ge;85 dBA %</th>
+                <th>Compliance Tier</th>
+              </tr>
+            </thead>
+            <tbody id="explorer-table-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: PREDICTIVE NOISE ESTIMATOR & AUDITABLE DECISION PATH -->
+    <section id="panel-predictor" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-predictor" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Predictive Noise Estimator &amp; Auditable Decision Path</h2>
+          <p class="section-desc">
+            Client-side deterministic inference across trained CART classifiers and the 50-tree Random Forest
+            regressor. Every prediction exposes its full decision path and ensemble spread for OHS auditability.
+          </p>
+        </div>
+      </div>
+
+      <!-- Preset Buttons -->
+      <article class="card preset-card">
+        <div class="preset-header">
+          <span class="preset-title">Workplace Scenarios (Quick Presets):</span>
+          <div id="preset-buttons" class="preset-btn-group"></div>
+        </div>
+      </article>
+
+      <div class="predictor-layout">
+        <!-- Input Form -->
+        <article class="card predictor-form-card">
+          <div class="card-header">
+            <h3>Exposure Scenario Inputs</h3>
+            <span class="card-tag">4 Selected Features</span>
+          </div>
+
+          <form id="predictor-form" class="predictor-form" novalidate>
+            <div class="form-group">
+              <label for="pred-naics">NAICS Code (Industry Classification)</label>
+              <input type="text" id="pred-naics" list="datalist-naics" autocomplete="off" required placeholder="e.g. 488119">
+              <datalist id="datalist-naics"></datalist>
+              <small class="field-hint">Normalized as string; unseen codes map cleanly to fallback sentinel.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="pred-job">Job Title</label>
+              <input type="text" id="pred-job" list="datalist-jobs" autocomplete="off" required placeholder="e.g. screener">
+              <datalist id="datalist-jobs"></datalist>
+              <small class="field-hint">Normalized to lowercase letters/spaces before target encoding.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="pred-activity">Noise-Generating Activity</label>
+              <input type="text" id="pred-activity" list="datalist-activities" autocomplete="off" required placeholder="Select or enter activity">
+              <datalist id="datalist-activities"></datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="pred-noise-type">Noise Type (C / IMP / I)</label>
+              <select id="pred-noise-type" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="pred-model">Active Audit Model</label>
+              <select id="pred-model">
+                <option value="enhanced_depth5">Target+Label Classifier &mdash; Depth 5 (Recommended)</option>
+                <option value="enhanced_depth7">Target+Label Classifier &mdash; Depth 7</option>
+                <option value="baseline_depth7">Baseline Label Classifier &mdash; Depth 7</option>
+                <option value="regression_forest">Continuous dBA Forest (50 Trees, Depth 8)</option>
+              </select>
+              <small class="field-hint">
+                Both binary exceedance and 50-tree continuous dBA predictions always render simultaneously;
+                this selector chooses the primary tree/forest traced below.
+              </small>
+            </div>
+
+            <button type="submit" id="btn-run-prediction" class="btn btn-primary btn-full">
+              Estimate Noise Exposure &amp; Trace Decision Path
+            </button>
+          </form>
+        </article>
+
+        <!-- Dual Prediction Outputs + Decision Path -->
+        <div class="predictor-results-col">
+          <div class="prediction-cards-grid">
+            <article class="card result-card" id="classification-result-card">
+              <div class="card-header">
+                <h3>Binary Risk Classification</h3>
+                <span class="card-tag" id="cls-model-tag">enhanced_depth5</span>
+              </div>
+              <div id="classification-output" class="result-body"></div>
+            </article>
+
+            <article class="card result-card" id="regression-result-card">
+              <div class="card-header">
+                <h3>Continuous TWA Estimate (50-Tree RF)</h3>
+                <span class="card-tag">NIOSH REL / OSHA PEL</span>
+              </div>
+              <div id="regression-output" class="result-body"></div>
+            </article>
+          </div>
+
+          <article class="card" id="decision-path-card">
+            <div class="card-header">
+              <h3>Step-by-Step Auditable Decision Path</h3>
+              <span class="card-tag" id="path-model-tag">Tree Trace</span>
+            </div>
+            <div id="encoded-vector-strip" class="encoded-strip"></div>
+            <div id="decision-path-output" class="decision-path-container"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MODEL VALIDATION & EXPLAINABILITY -->
+    <section id="panel-validation" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-validation" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Model Validation &amp; Explainability</h2>
+          <p class="section-desc">
+            Empirical justification for dropping collinear sector labels, replacing sparse Label Encoding with
+            leak-free Target Encoding, pruning tree depth to prevent overfitting, and benchmarking continuous dBA regression.
+          </p>
+        </div>
+      </div>
+
+      <!-- Technical Stack & Pipeline Summary for Data Science Team -->
+      <article class="card ds-arch-card" id="ds-architecture-card">
+        <div class="card-header">
+          <h3>Data Science Pipeline, Stack &amp; Experimental Design</h3>
+          <span class="card-tag">CRISP-DM &bull; Pure-NumPy &amp; Zero-CDN Inference</span>
+        </div>
+        <div class="ds-arch-grid">
+          <div class="ds-arch-item">
+            <span class="ds-arch-label">Ingestion &amp; Cohort</span>
+            <strong>150 &rarr; 77 HHEs &bull; 1,584 &rarr; 1,479 Rows</strong>
+            <small>Multi-sheet Excel merge on <code>HHE No.</code>, regex title normalization (199 titles), 53 domain-valid IQR extremes retained.</small>
+          </div>
+          <div class="ds-arch-item">
+            <span class="ds-arch-label">Split &amp; Leakage Control</span>
+            <strong>70/30 Stratified (1,035 Train / 444 Test)</strong>
+            <small>Deterministic split (<code>seed=42</code>); <code>TargetAndLabelEncoder</code> fit strictly on <code>X_train</code>; co-measured <code>OSHA PEL/Leq</code> excluded.</small>
+          </div>
+          <div class="ds-arch-item">
+            <span class="ds-arch-label">Feature Selection</span>
+            <strong>4 Pre-Sampling Predictors</strong>
+            <small><code>NORA Sector</code> pruned after collinearity test vs. <code>NAICS Code</code> (&chi;&sup2; = 9,964.95, <em>p</em> &approx; 0.0); explicit <code>['Safe', 'Not Safe']</code> labels.</small>
+          </div>
+          <div class="ds-arch-item">
+            <span class="ds-arch-label">Modeling &amp; Stack</span>
+            <strong>Python 3.11+ &bull; NumPy / Pandas / SciPy</strong>
+            <small>Balanced CART classifiers (depths 1–15) &amp; 50-tree RF regressor serialized to JSON for 1,479/1,479 JS parity.</small>
+          </div>
+        </div>
+      </article>
+
+      <!-- Depth Sweep + Chi-Square -->
+      <div class="grid-two-asymmetric">
+        <article class="card">
+          <div class="card-header">
+            <h3>Tree Depth Sweep (Depth 1&ndash;15): Bias-Variance Trade-Off</h3>
+            <span class="card-tag">Optimal Zone: Depth 3&ndash;7</span>
+          </div>
+          <p class="card-subtext">
+            Hover over any depth to inspect Train vs. Test Accuracy, Not Safe Recall (&ge;85% target), and ROC AUC.
+          </p>
+          <div id="validation-depth-sweep" class="chart-container"></div>
+          <details class="ds-details-drilldown">
+            <summary>Inspect Exact Depth 1&ndash;15 Metrics Table (Train Acc, Test Acc, Recall, Specificity, AUC)</summary>
+            <div id="depth-sweep-table-wrap" class="table-responsive"></div>
+          </details>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Chi-Square Feature Selection &amp; Collinearity</h3>
+            <span class="card-tag">&chi;&sup2; Independence Tests</span>
+          </div>
+          <div id="validation-chi-square" class="chart-container"></div>
+          <div id="collinearity-callout" class="collinearity-box"></div>
+        </article>
+      </div>
+
+      <!-- ROC Comparison & Confusion Matrices -->
+      <div class="grid-two-asymmetric">
+        <article class="card">
+          <div class="card-header">
+            <h3>ROC Curve Comparison: Baseline vs. Target Encoding</h3>
+            <span class="card-tag">Test Set (n = 444)</span>
+          </div>
+          <div id="validation-roc-chart" class="chart-container"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Confusion Matrices (Explicit Label Order: Safe, Not Safe)</h3>
+            <span class="card-tag">Audit Verification</span>
+          </div>
+          <div id="validation-confusion-matrices" class="cm-grid"></div>
+          <div class="audit-note">
+            <strong>Methodology Audit Note:</strong> Confusion matrices enforce explicit
+            <code>labels=['Safe', 'Not Safe']</code> ordering so <code>Not Safe</code> Recall
+            (<code>TP / (TP + FN)</code>) and <code>Safe</code> Specificity (<code>TN / (TN + FP)</code>)
+            are never transposed.
+          </div>
+        </article>
+      </div>
+
+      <!-- Continuous Regression Evaluation -->
+      <article class="card">
+        <div class="card-header">
+          <h3>Continuous Noise Exposure Regression Evaluation (NIOSH REL dBA)</h3>
+          <span class="card-tag" id="reg-benchmark-tag">Benchmark: MAE &le; 4.0 dBA</span>
+        </div>
+        <div class="grid-two-asymmetric">
+          <div>
+            <div id="regression-metrics-cards" class="reg-metrics-grid"></div>
+            <div id="regression-benchmark-note" class="benchmark-note"></div>
+          </div>
+          <div>
+            <p class="card-subtext">
+              Predicted vs. Actual TWA (dBA) on the held-out 30% test cohort, colored by 3-tier compliance classification.
+            </p>
+            <div id="validation-reg-scatter" class="chart-container"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Data Source Attribution:</strong>
+        National Institute for Occupational Safety and Health (NIOSH). (2024).
+        <em>NIOSH Health Hazard Evaluation Program noise measurements</em> [Data set].
+        Centers for Disease Control and Prevention (CDC).
+        <a href="https://data.cdc.gov/National-Institute-for-Occupational-Safety-and-Hea/NIOSH-Health-Hazard-Evaluation-Program-Noise-Measu/87ea-ip25/about_data" target="_blank" rel="noopener noreferrer">
+          CDC Data Portal (87ea-ip25)
+        </a>
+      </div>
+      <div class="footer-meta">
+        <span>Method: CRISP-DM &bull; Pure Static HTML/CSS/SVG/JS &bull; Zero External CDNs</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

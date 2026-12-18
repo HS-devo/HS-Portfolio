@@ -44,6 +44,24 @@ const portfolioItems = [
       <ul className="list-disc pl-4 space-y-2">
         <li>
           <a
+            href="#noise-exposure-analytics"
+            className="text-[var(--accent-orange)] hover:underline font-semibold inline-flex items-center gap-1"
+          >
+            NIOSH Noise Exposure Analytics <span aria-hidden="true">↗</span>
+          </a>
+          {' '}— Automated OHS pipeline &amp; predictive modeling (
+          <a
+            href="https://github.com/HS-devo/noise-exposure-ohs"
+            target="_blank"
+            rel="noreferrer"
+            className="text-[var(--accent-blue)] hover:underline"
+          >
+            GitHub &amp; Case Study
+          </a>
+          )
+        </li>
+        <li>
+          <a
             href="#zero-incident-simulator"
             className="text-[var(--accent-orange)] hover:underline font-semibold inline-flex items-center gap-1"
           >
@@ -188,21 +206,26 @@ export default function App() {
   const [isSimulatorPage, setIsSimulatorPage] = useState(
     typeof window !== 'undefined' && window.location.hash === '#zero-incident-simulator'
   );
+  const [isNoisePage, setIsNoisePage] = useState(
+    typeof window !== 'undefined' && window.location.hash === '#noise-exposure-analytics'
+  );
 
-  // Sync simulator hash route
+  // Sync embedded project hash routes
   useEffect(() => {
     const handleHashChange = () => {
       setIsSimulatorPage(window.location.hash === '#zero-incident-simulator');
+      setIsNoisePage(window.location.hash === '#noise-exposure-analytics');
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
-    if (!isSimulatorPage) return;
+    if (!isSimulatorPage && !isNoisePage) return;
     e.preventDefault();
     window.location.hash = sectionId;
     setIsSimulatorPage(false);
+    setIsNoisePage(false);
     requestAnimationFrame(() => {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
     });
@@ -291,17 +314,25 @@ export default function App() {
     </nav>
   );
 
-  if (isSimulatorPage) {
+  if (isSimulatorPage || isNoisePage) {
     return (
       <div className="h-screen w-screen bg-[var(--bg)] text-[var(--text-main)] flex flex-col overflow-hidden">
         {navHeader}
         <main className="flex-1 pt-16 w-full h-full">
-          <iframe
-            src={`${import.meta.env.BASE_URL}zero-incident-simulator/index.html`}
-            title="Zero-Incident Simulator"
-            className="w-full h-full border-0 bg-zinc-950"
-            allow="autoplay"
-          />
+          {isSimulatorPage ? (
+            <iframe
+              src={`${import.meta.env.BASE_URL}zero-incident-simulator/index.html`}
+              title="Zero-Incident Simulator"
+              className="w-full h-full border-0 bg-zinc-950"
+              allow="autoplay"
+            />
+          ) : (
+            <iframe
+              src={`${import.meta.env.BASE_URL}noise-exposure-dashboard/index.html?embed=1`}
+              title="NIOSH Noise Exposure Analytics & Predictive Modeling Dashboard"
+              className="w-full h-full border-0 bg-slate-50"
+            />
+          )}
         </main>
       </div>
     );
