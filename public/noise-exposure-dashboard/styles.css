@@ -1294,3 +1294,26 @@ html.embed-mode .main-content {
   font-size: 0.86rem;
   color: var(--slate-700);
 }
+
+.kpi-grid-compact {
+  margin-top: 14px;
+  margin-bottom: 0;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.kpi-grid-compact .kpi-card {
+  padding: 8px 10px;
+}
+
+.kpi-grid-compact .kpi-label {
+  font-size: 0.68rem;
+}
+
+.kpi-grid-compact .kpi-value {
+  font-size: 1.05rem;
+}
+
+.kpi-grid-compact .kpi-sub {
+  font-size: 0.72rem;
+}

@@ -45,6 +45,9 @@
         <button class="tab-btn" role="tab" id="btn-tab-validation" aria-selected="false" aria-controls="panel-validation" data-tab="validation">
           <span class="tab-label">Model Validation</span>
         </button>
+        <button class="tab-btn" role="tab" id="btn-tab-reference" aria-selected="false" aria-controls="panel-reference" data-tab="reference">
+          <span class="tab-label">Reference</span>
+        </button>
       </div>
       <div class="nav-right-controls">
         <div class="audience-pills" role="group" aria-label="Perspective">
@@ -60,29 +63,16 @@
   <main class="container main-content">
     <div id="status-banner" class="status-banner" role="alert" hidden></div>
 
-    <!-- TAB 1: OVERVIEW -->
+    <!-- TAB 1: OHS OVERVIEW (Compliance Tiers at Top, Compact KPIs Under Chart, No Funnel) -->
     <section id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="btn-tab-overview">
-      <div id="overview-kpis" class="kpi-grid"></div>
-
-      <div class="grid-two-asymmetric">
-        <article class="card">
-          <div class="card-header">
-            <h3>TWA Distribution vs. Exposure Limits</h3>
-            <span class="card-tag" id="hist-meta-tag">n = 1,479</span>
-          </div>
-          <div id="overview-histogram" class="chart-container"></div>
-          <div id="overview-boxplot-strip" class="boxplot-summary-strip"></div>
-        </article>
-
-        <article class="card">
-          <div class="card-header">
-            <h3>Compliance Tiers</h3>
-            <span class="card-tag">Click to Drill Down</span>
-          </div>
-          <div id="compliance-tier-container" class="tier-stack-container"></div>
-          <div class="outlier-callout" id="outlier-callout"></div>
-        </article>
-      </div>
+      <article class="card">
+        <div class="card-header">
+          <h3>Compliance Tiers</h3>
+          <span class="card-tag">Click to Drill Down</span>
+        </div>
+        <div id="compliance-tier-container" class="tier-stack-container"></div>
+        <div class="outlier-callout" id="outlier-callout"></div>
+      </article>
 
       <article class="card drilldown-card" id="tier-drilldown-panel" hidden>
         <div class="card-header">
@@ -95,27 +85,27 @@
         <div id="tier-drilldown-body"></div>
       </article>
 
-      <div class="grid-two-equal">
-        <article class="card">
-          <div class="card-header">
-            <h3>Data Pipeline Funnel</h3>
-            <span class="card-tag">Automated CRISP-DM</span>
-          </div>
-          <div id="pipeline-funnel-container" class="funnel-grid"></div>
-        </article>
+      <article class="card">
+        <div class="card-header">
+          <h3>TWA Distribution vs. Exposure Limits</h3>
+          <span class="card-tag" id="hist-meta-tag">n = 1,479</span>
+        </div>
+        <div id="overview-histogram" class="chart-container"></div>
+        <div id="overview-boxplot-strip" class="boxplot-summary-strip"></div>
+        <div id="overview-kpis" class="kpi-grid kpi-grid-compact"></div>
+      </article>
 
-        <article class="card ohs-primer-card" id="ohs-primer-card">
-          <div class="card-header">
-            <h3>Acoustic Reference</h3>
-            <span class="card-tag">+3 dBA = 2&times; Energy</span>
-          </div>
-          <div class="primer-compact">
-            <div><strong>NIOSH REL (85 dBA):</strong> 3 dB exchange rate; triggers Hearing Conservation Program (HCP).</div>
-            <div><strong>OSHA PEL (90 dBA):</strong> 5 dB exchange rate; requires engineering/administrative controls.</div>
-            <div><strong>Pre-Sampling Triage:</strong> Predicts exceedance from role &amp; task before dosimetry.</div>
-          </div>
-        </article>
-      </div>
+      <article class="card ohs-primer-card" id="ohs-primer-card">
+        <div class="card-header">
+          <h3>Acoustic Reference</h3>
+          <span class="card-tag">+3 dBA = 2&times; Energy</span>
+        </div>
+        <div class="primer-compact">
+          <div><strong>NIOSH REL (85 dBA):</strong> 3 dB exchange rate; triggers Hearing Conservation Program (HCP).</div>
+          <div><strong>OSHA PEL (90 dBA):</strong> 5 dB exchange rate; requires engineering/administrative controls.</div>
+          <div><strong>Pre-Sampling Triage:</strong> Predicts exceedance from role &amp; task before dosimetry.</div>
+        </div>
+      </article>
     </section>
 
     <!-- TAB 2: EXPOSURE RISK EXPLORER -->
@@ -280,8 +270,16 @@
       </div>
     </section>
 
-    <!-- TAB 4: MODEL VALIDATION -->
+    <!-- TAB 4: MODEL VALIDATION (CRISP-DM Funnel at Top) -->
     <section id="panel-validation" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-validation" hidden>
+      <article class="card">
+        <div class="card-header">
+          <h3>CRISP-DM Data Pipeline Funnel</h3>
+          <span class="card-tag">Automated Ingestion &rarr; Analytical Cohort</span>
+        </div>
+        <div id="pipeline-funnel-container" class="funnel-grid"></div>
+      </article>
+
       <article class="card ds-arch-card" id="ds-architecture-card">
         <div class="ds-arch-grid">
           <div class="ds-arch-item">
@@ -362,22 +360,32 @@
         </div>
       </article>
     </section>
-  </main>
 
-  <footer class="site-footer" id="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>Source:</strong>
-        NIOSH HHE Noise Measurements, CDC (2024) &bull;
-        <a href="https://data.cdc.gov/National-Institute-for-Occupational-Safety-and-Hea/NIOSH-Health-Hazard-Evaluation-Program-Noise-Measu/87ea-ip25/about_data" target="_blank" rel="noopener noreferrer">
-          CDC Data Portal (87ea-ip25)
-        </a>
-      </div>
-      <div class="footer-meta">
-        <span>CRISP-DM &bull; Pure Static App</span>
-      </div>
-    </div>
-  </footer>
+    <!-- TAB 5: REFERENCE & DATASET ATTRIBUTION -->
+    <section id="panel-reference" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-reference" hidden>
+      <article class="card">
+        <div class="card-header">
+          <h3>Dataset &amp; Methodology References</h3>
+          <span class="card-tag">Public Source Attribution</span>
+        </div>
+        <div class="primer-compact">
+          <div>
+            <strong>Primary Dataset:</strong> National Institute for Occupational Safety and Health (NIOSH). (2024).
+            <em>NIOSH Health Hazard Evaluation Program noise measurements</em> [Data set]. Centers for Disease Control and Prevention (CDC).<br>
+            <a href="https://data.cdc.gov/National-Institute-for-Occupational-Safety-and-Hea/NIOSH-Health-Hazard-Evaluation-Program-Noise-Measu/87ea-ip25/about_data" target="_blank" rel="noopener noreferrer" style="color: var(--teal); font-weight: 600; text-decoration: underline;">
+              https://data.cdc.gov/National-Institute-for-Occupational-Safety-and-Hea/NIOSH-Health-Hazard-Evaluation-Program-Noise-Measu/87ea-ip25/about_data
+            </a>
+          </div>
+          <div>
+            <strong>Exposure Thresholds:</strong> NIOSH Recommended Exposure Limit (REL: 85.0 dBA 8-hr TWA, 3 dB exchange rate) and OSHA Permissible Exposure Limit (PEL: 90.0 dBA 8-hr TWA, 5 dB exchange rate; Action Level: 85.0 dBA).
+          </div>
+          <div>
+            <strong>Analytical Lifecycle:</strong> CRISP-DM (Cross-Industry Standard Process for Data Mining), per Kotu, V., &amp; Deshpande, B. (2019), <em>Data Science: Concepts and Practice</em> (2nd ed.). Morgan Kaufmann.
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
 
   <script src="app.js" defer></script>
 </body>
