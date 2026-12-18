@@ -1,8 +1,8 @@
 :root {
-  --navy: #0f2942;
-  --navy-deep: #091b2d;
+  --navy: #09090b;
+  --navy-deep: #09090b;
   --teal: #0d7377;
-  --teal-soft: #e6f4f4;
+  --teal-soft: #f0fdfa;
   --safe: #15803d;
   --safe-bg: #ecfdf5;
   --safe-border: #86efac;
@@ -12,19 +12,19 @@
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
   --danger-border: #fca5a5;
-  --slate-900: #0f172a;
-  --slate-700: #334155;
-  --slate-600: #475569;
-  --slate-500: #64748b;
-  --slate-300: #cbd5e1;
-  --slate-200: #e2e8f0;
-  --slate-100: #f1f5f9;
-  --bg-page: #f8fafc;
+  --slate-900: #09090b;
+  --slate-700: #3f3f46;
+  --slate-600: #52525b;
+  --slate-500: #71717a;
+  --slate-300: #d4d4d8;
+  --slate-200: #e4e4e7;
+  --slate-100: #f4f4f5;
+  --bg-page: #fafafa;
   --bg-card: #ffffff;
-  --shadow-sm: 0 1px 2px rgba(15, 41, 66, 0.06);
-  --shadow-md: 0 4px 12px rgba(15, 41, 66, 0.08);
-  --radius-md: 10px;
-  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --radius-md: 4px;
+  --radius-sm: 3px;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
@@ -69,59 +69,79 @@ html.embed-mode .main-content {
   padding: 0 20px;
 }
 
-/* Hero Header */
+/* Crisp Subdomain Header */
 .hero-header {
-  background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 60%, #134e5e 100%);
+  background: #ffffff;
+  color: var(--slate-900);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #09090b;
   color: #ffffff;
-  padding: 28px 0 24px;
-  border-bottom: 3px solid var(--teal);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 8px;
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .hero-badge-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--slate-200);
+  background: var(--slate-100);
+  color: var(--slate-700);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
-.badge-teal {
-  background-color: var(--teal);
-  color: #ffffff;
+.nav-right-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
-.badge-navy {
-  background-color: rgba(255, 255, 255, 0.14);
-  color: #e2e8f0;
-}
-
-.badge-outline {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #f1f5f9;
-}
-
-.hero-header h1 {
-  margin: 0 0 8px;
-  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-}
-
-.hero-subtitle {
-  margin: 0;
-  max-width: 900px;
-  color: #cbd5e1;
-  font-size: 0.95rem;
+.primer-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: var(--slate-700);
 }
 
 /* Sticky Tab Navigation */
