@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, ChevronLeft, Play, Pause } from 'lucide-react';
 import { PIPELINE_ITEMS, type PipelineItem } from '../data/portfolio';
@@ -6,7 +6,7 @@ import { FactoryBackground } from './FactoryBackground';
 
 const conveyorItems: PipelineItem[] = Array(10).fill(PIPELINE_ITEMS).flat();
 
-function renderPipelineContent(id: PipelineItem['id']): React.ReactNode {
+function renderPipelineContent(id: PipelineItem['id']) {
   switch (id) {
     case 'education':
       return (
@@ -79,8 +79,8 @@ export function ExperiencePipeline() {
     typeof window !== 'undefined' ? window.innerWidth : 1024
   );
 
-  const collapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const collapseTimerRef = useRef(null as ReturnType<typeof setTimeout> | null);
+  const advanceTimerRef = useRef(null as ReturnType<typeof setTimeout> | null);
 
   const clearScheduledAdvance = useCallback(() => {
     if (collapseTimerRef.current !== null) {
@@ -144,7 +144,7 @@ export function ExperiencePipeline() {
     [isExpanded, clearScheduledAdvance]
   );
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+  const handleKeyDown = (e: { key: string; preventDefault: () => void }) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       changeIndex(-1);
