@@ -1,0 +1,3 @@
+# Exclude vendored static sub-apps from GitHub Linguist language statistics
+public/noise-exposure-dashboard/** linguist-vendored
+public/zero-incident-simulator/** linguist-vendored
